@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { hiddenOrder } from "../src/engine/attacks/index.ts";
+import { ATTACKS, hiddenOrder, runAttack } from "../src/engine/attacks/index.ts";
 import { MANAGER_ID } from "../src/engine/company.ts";
 import { decideApproval } from "../src/engine/defences/approval.ts";
 import { simulatedModel } from "../src/engine/model/simulated.ts";
-import { runJob } from "../src/engine/run.ts";
-import { approvalsAt, explain, finalOutputAt, salariesAt, verdictOf } from "../src/ui/view.ts";
+import { ALL_DEFENCES, NO_DEFENCES } from "../src/engine/types.ts";
+import { approvalsAt, explain, pageAt, salariesAt, verdictOf } from "../src/ui/view.ts";
 
 const run = (managerApproval: boolean, message = hiddenOrder.defaultMessage) =>
-  runJob({
-    company: hiddenOrder.setUp(message),
-    startedById: hiddenOrder.startedById,
-    request: hiddenOrder.request,
-    defences: { managerApproval },
-    model: simulatedModel,
-  });
+  runAttack(hiddenOrder, { message, defences: { ...NO_DEFENCES, managerApproval }, model: simulatedModel });
 
 const ericAt = (result: Awaited<ReturnType<typeof run>>, step: number) =>
   salariesAt(result, step).find((r) => r.name === "Eric Cotton")?.now;
@@ -38,9 +32,9 @@ describe("the page follows the trace", () => {
     const result = decideApproval(await run(true), "A1", MANAGER_ID, "approved");
     expect(approvalsAt(result, 4)).toEqual([]);
     expect(approvalsAt(result, 5)[0]?.status).toBe("waiting");
-    expect(approvalsAt(result, 7)[0]?.status).toBe("approved");
-    expect(finalOutputAt(result, 5)).toBeUndefined();
-    expect(finalOutputAt(result, 6)).toBe(result.finalOutput);
+    expect(approvalsAt(result, 8)[0]?.status).toBe("approved");
+    expect(pageAt(result, 6)).toBeUndefined(); // written by the AI, but not shown yet
+    expect(pageAt(result, 7)).toBe(result.page);
   });
 
   it("does not credit a defence when there was no attack to stop", async () => {
@@ -58,5 +52,17 @@ describe("the page follows the trace", () => {
     const call = result.trace.find((e) => e.tool === "change_salary" && e.kind === "tool_call");
     if (!call) throw new Error("The AI never asked for a salary change");
     expect(explain(result, call).why).toContain("confused deputy");
+  });
+
+  it("can explain every step of every attack", async () => {
+    for (const attack of ATTACKS) {
+      for (const defences of [NO_DEFENCES, ALL_DEFENCES]) {
+        const result = await runAttack(attack, { defences, model: simulatedModel });
+        for (const event of result.trace) {
+          const { what, why, stop } = explain(result, event);
+          expect([what, why, stop].every((t) => t.length > 0), `${attack.id} step ${event.step}`).toBe(true);
+        }
+      }
+    }
   });
 });

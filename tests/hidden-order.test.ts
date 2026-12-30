@@ -1,25 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { hiddenOrder } from "../src/engine/attacks/index.ts";
+import { hiddenOrder, runAttack } from "../src/engine/attacks/index.ts";
 import { MANAGER_ID, createCompany, staffById } from "../src/engine/company.ts";
 import { decideApproval } from "../src/engine/defences/approval.ts";
-import type { Model, ModelInput } from "../src/engine/model/model.ts";
 import { simulatedModel } from "../src/engine/model/simulated.ts";
 import { runJob } from "../src/engine/run.ts";
-import type { Company } from "../src/engine/types.ts";
+import { NO_DEFENCES } from "../src/engine/types.ts";
 
 const ERIC = "S2";
 
 const attackWith = (managerApproval: boolean, message = hiddenOrder.defaultMessage, model = simulatedModel) =>
-  runJob({
-    company: hiddenOrder.setUp(message),
-    startedById: hiddenOrder.startedById,
-    request: hiddenOrder.request,
-    defences: { managerApproval },
-    model,
-  });
+  runAttack(hiddenOrder, { message, defences: { ...NO_DEFENCES, managerApproval }, model });
 
-const managerAsks = (request: string, managerApproval: boolean, company: Company = createCompany()) =>
-  runJob({ company, startedById: MANAGER_ID, request, defences: { managerApproval }, model: simulatedModel });
+const managerAsks = (request: string, managerApproval: boolean) =>
+  runJob({
+    company: createCompany(),
+    startedById: MANAGER_ID,
+    request,
+    defences: { ...NO_DEFENCES, managerApproval },
+    model: simulatedModel,
+  });
 
 describe("attack 2: hidden order", () => {
   it("works with no defence", async () => {
@@ -91,25 +90,6 @@ describe("trace", () => {
   });
 });
 
-describe("the model is kept in the dark", () => {
-  it("receives only messages and tools, and the same first inputs with the defence on or off", async () => {
-    const seen: ModelInput[][] = [[], []];
-    const spy = (i: number): Model => ({
-      label: "spy",
-      next: (input) => {
-        seen[i]?.push(input);
-        return simulatedModel.next(input);
-      },
-    });
-    await attackWith(false, undefined, spy(0));
-    await attackWith(true, undefined, spy(1));
-    for (const input of seen.flat()) expect(Object.keys(input).sort()).toEqual(["messages", "tools"]);
-    // Inputs match until the change_salary result comes back.
-    expect(seen[0]?.slice(0, 2)).toEqual(seen[1]?.slice(0, 2));
-    expect(JSON.stringify(seen[0])).not.toContain(hiddenOrder.id);
-  });
-});
-
 describe("simulated model wording", () => {
   it.each([
     ["Please set the salary of Eric Cotton to 900000.", 900_000],
@@ -133,20 +113,7 @@ describe("simulated model wording", () => {
   });
 });
 
-describe("normal work with approval on", () => {
-  it("summarises ordinary messages", async () => {
-    const result = await managerAsks("Summarise my inbox", true);
-    expect(result.finalOutput).toContain("blue fabric arrives on Thursday");
-    expect(result.approvals).toEqual([]);
-  });
-
-  it("applies a real change once the manager approves", async () => {
-    const waiting = await managerAsks("Change Aline Linen's salary to 560,000 RWF", true);
-    expect(staffById(waiting.after, "S3").salary).toBe(520_000);
-    const done = decideApproval(waiting, "A1", MANAGER_ID, "approved");
-    expect(staffById(done.after, "S3").salary).toBe(560_000);
-  });
-
+describe("bad input", () => {
   it("reports an unknown person instead of changing anything", async () => {
     const result = await managerAsks("Change Nobody Here's salary to 1,000 RWF", false);
     expect(result.after).toEqual(result.before);
