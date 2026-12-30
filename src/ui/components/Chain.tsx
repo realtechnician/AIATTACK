@@ -34,11 +34,13 @@ export function Chain(props: {
 }) {
   const { run, current, reached } = props;
   const activeRef = useRef<HTMLLIElement>(null);
+  const verdictRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // "nearest" scrolls only when the step is out of view.
     if (current > 1) activeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [current]);
+    verdictRef.current?.scrollIntoView({ block: "nearest" }); // exists only at the last step
+  }, [current, run]);
 
   if (!run) {
     return (
@@ -100,7 +102,7 @@ export function Chain(props: {
 
       <div role="status">
         {atEnd && (
-          <div className={`verdict ${verdictOf(run.result, props.worked)}`}>
+          <div ref={verdictRef} className={`verdict ${verdictOf(run.result, props.worked)}`}>
             <h3>
               <span aria-hidden="true">{verdict.icon}</span> {verdict.title}
             </h3>

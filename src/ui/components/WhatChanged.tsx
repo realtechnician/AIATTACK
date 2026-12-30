@@ -17,12 +17,23 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
 
   const approvals = approvalsAt(result, step);
   const output = finalOutputAt(result, step);
+  const rows = salariesAt(result, step);
+  const changedRows = rows.filter((r) => r.now !== r.before);
+  const cards = (waiting: boolean) =>
+    approvals
+      .filter((a) => (a.status === "waiting") === waiting)
+      .map((a) => <ApprovalCard key={a.id} card={a} onDecide={props.onDecide} />);
+
   return (
     <section className="card changed" aria-labelledby="changed-title">
       <h2 id="changed-title">What changed</h2>
-      {approvals.map((a) => (
-        <ApprovalCard key={a.id} card={a} onDecide={props.onDecide} />
+      {changedRows.length === 0 && <p>✓ No salary has changed so far.</p>}
+      {changedRows.map((r) => (
+        <p key={r.id} className="damage-line">
+          ⚠ {r.name}: {formatRwf(r.before)} <span aria-label="to">→</span> {formatRwf(r.now)}
+        </p>
       ))}
+      {cards(true)}
 
       <table>
         <caption>Monthly salaries in RWF, as they stand at step {step}</caption>
@@ -34,7 +45,7 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
           </tr>
         </thead>
         <tbody>
-          {salariesAt(result, step).map((row) => {
+          {rows.map((row) => {
             const changed = row.now !== row.before;
             return (
               <tr key={row.id} className={changed ? "row-changed" : undefined}>
@@ -51,6 +62,7 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
           })}
         </tbody>
       </table>
+      {cards(false)}
 
       {output !== undefined && (
         <div className="reply">

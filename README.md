@@ -10,8 +10,8 @@ Needs Node.js 22.18 or newer.
 
 ```bash
 npm install
-npm run demo
+npm run dev
 npm test
 ```
 
-Work in progress: attack 2 (hidden order) and the manager approval defence run in the terminal. See `PROGRESS.md`.
+Work in progress: attack 2 (hidden order) and the manager approval defence run on the page and in the terminal (`npm run demo`). See `PROGRESS.md`.
