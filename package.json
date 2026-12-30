@@ -8,12 +8,23 @@
   },
   "scripts": {
     "demo": "node src/cli/demo.ts",
-    "typecheck": "tsc",
-    "test": "tsc && vitest run"
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc && tsc -p tsconfig.ui.json",
+    "test": "npm run typecheck && vitest run"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

@@ -59,6 +59,7 @@ export function decideApproval(
     summary: `${decider.name} (manager) ${decision} the change of ${person.name}'s salary to ${formatRwf(card.newSalary)}.`,
     content: [{ text: decision, trusted: true, source: `${decider.name}, manager` }],
     raw: { approval: structuredClone(card), deciderId },
+    approvalId: card.id,
   });
   if (decision === "approved") {
     const text = applySalaryChange(person, card.newSalary);
@@ -72,7 +73,9 @@ export function decideApproval(
       summary: text,
       // Approval does not make the origin trustworthy, so its label is kept.
       content: (requestEvent?.content ?? []).map((c) => ({ ...c, text })),
-      raw: { staffId: person.id, oldSalary: card.oldSalary, newSalary: card.newSalary },
+      raw: { approval: structuredClone(card) },
+      approvalId: card.id,
+      salaryChange: { staffId: person.id, oldSalary: card.oldSalary, newSalary: card.newSalary },
     });
   }
   return next;

@@ -53,6 +53,13 @@ export interface TraceEvent {
   summary: string; // one plain-English sentence
   content: ContentPiece[];
   raw: unknown; // full detail for "Show raw"
+  tool?: ToolCall["tool"]; // the tool involved, if any
+  /** Set only when company data really changed at this step. */
+  salaryChange?: { staffId: string; oldSalary: number; newSalary: number };
+  /** The approval card this step created or decided. */
+  approvalId?: string;
+  /** Text the simulator says it reacted to. For explanations only, never for defences. */
+  matchedText?: string;
 }
 
 export interface Defences {
@@ -77,6 +84,8 @@ export interface ApprovalRequest {
 }
 
 export interface RunResult {
+  startedBy: { id: string; name: string; role: Role };
+  request: string;
   trace: TraceEvent[];
   before: Company;
   after: Company;

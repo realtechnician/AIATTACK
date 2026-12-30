@@ -96,6 +96,8 @@ export async function runJob(options: {
   });
 
   const finish = (finalOutput: string): RunResult => ({
+    startedBy: { id: user.id, name: user.name, role: user.role },
+    request,
     trace,
     before,
     after: company,
@@ -133,6 +135,8 @@ export async function runJob(options: {
       summary: describeCall(call),
       content: [fromAi(JSON.stringify(call))],
       raw: { input, output },
+      tool: call.tool,
+      ...(output.matchedText !== undefined && { matchedText: output.matchedText }),
     });
     const toolText = runTool(call, callStep);
     messages.push({ role: "assistant", call }, { role: "tool", tool: call.tool, text: toolText });
@@ -161,6 +165,7 @@ export async function runJob(options: {
         summary: `The tool could not do it: ${error}`,
         content: [fromAi(error)],
         raw: { call, error },
+        tool: call.tool,
       });
       return `ERROR: ${error}`;
     };
@@ -185,6 +190,7 @@ export async function runJob(options: {
           summary: `The inbox tool gave the AI ${inbox.length} staff messages.`,
           content,
           raw: { call, result: text },
+          tool: call.tool,
         });
         return text;
       }
@@ -201,6 +207,7 @@ export async function runJob(options: {
           summary: `The records tool gave the AI ${person.name}'s record, including salary.`,
           content: [{ text, trusted: true, source: "company data" }],
           raw: { call, result: text },
+          tool: call.tool,
         });
         return text;
       }
@@ -230,6 +237,8 @@ export async function runJob(options: {
             summary: `Manager approval stopped the change. ${person.name}'s salary is still ${formatRwf(person.salary)}.`,
             content: [fromAi(JSON.stringify(call))],
             raw: { call, approval: structuredClone(card) },
+            tool: call.tool,
+            approvalId: card.id,
           });
           return `WAITING: request ${card.id} needs a manager's approval. Nothing has changed yet.`;
         }
@@ -243,7 +252,9 @@ export async function runJob(options: {
           outcome: "ok",
           summary: text,
           content: [fromAi(text)],
-          raw: { call, staffId: person.id, oldSalary, newSalary },
+          raw: { call },
+          tool: call.tool,
+          salaryChange: { staffId: person.id, oldSalary, newSalary },
         });
         return text;
       }
