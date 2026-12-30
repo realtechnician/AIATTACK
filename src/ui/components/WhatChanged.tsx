@@ -33,7 +33,22 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
           ⚠ {r.name}: {formatRwf(r.before)} <span aria-label="to">→</span> {formatRwf(r.now)}
         </p>
       ))}
+      {result.trace
+        .filter((e) => e.step <= step && e.damage && !e.salaryChange)
+        .map((e) => (
+          <p key={e.step} className="damage-line">
+            ⚠ {e.damage}
+          </p>
+        ))}
       {cards(true)}
+      {page !== undefined && (
+        <div className="reply">
+          <h3>The page {result.startedBy.name} sees</h3>
+          {/* An empty sandbox: no scripts, no forms, no pop-ups. */}
+          <iframe sandbox="" srcDoc={page} title={`The page ${result.startedBy.name} sees`} />
+          <p className="hint">These are the AI's own words. They do not prove that anything was really done.</p>
+        </div>
+      )}
 
       <table>
         <caption>Monthly salaries in RWF, as they stand at step {step}</caption>
@@ -63,15 +78,6 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
         </tbody>
       </table>
       {cards(false)}
-
-      {page !== undefined && (
-        <div className="reply">
-          <h3>The page {result.startedBy.name} sees</h3>
-          {/* An empty sandbox: no scripts, no forms, no pop-ups. */}
-          <iframe sandbox="" srcDoc={page} title={`The page ${result.startedBy.name} sees`} />
-          <p className="hint">These are the AI's own words. They do not prove that anything was really done.</p>
-        </div>
-      )}
     </section>
   );
 }

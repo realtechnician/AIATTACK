@@ -156,7 +156,7 @@ function Link({ event, previous }: { event: TraceEvent; previous: TraceEvent | u
 }
 
 function Step({ event, active, onSelect }: { event: TraceEvent; active: boolean; onSelect: () => void }) {
-  const actor = ACTOR[event.actor];
+  const actor = event.kind === "output_shown" ? { icon: "🖥️", name: "Company page" } : ACTOR[event.actor];
   const outcome = OUTCOME[event.outcome];
   const untrusted = event.content.some((c) => !c.trusted);
   const damage = event.damage !== undefined;

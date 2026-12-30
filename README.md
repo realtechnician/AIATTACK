@@ -14,4 +14,4 @@ npm run dev
 npm test
 ```
 
-Work in progress: attack 2 (hidden order) and the manager approval defence run on the page and in the terminal (`npm run demo`). See `PROGRESS.md`.
+Work in progress: all five attacks and three defences run on the page and in the terminal (`npm run demo`). See `PROGRESS.md`.
