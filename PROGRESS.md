@@ -12,7 +12,8 @@
 ## Next
 
 - Review and merge the pull request.
-- Run the attacks against a real model on the owner's computer and write down the counts.
+- Try real models on the owner's computer. Only a cloud computer has been used so far. The counts are in the README.
+- The Claude API path has been tested only with pretend replies. Nobody has made a paid request yet.
 
 ## Commands
 

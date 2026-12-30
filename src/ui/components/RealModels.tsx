@@ -11,7 +11,7 @@ import type { Batch, Outcome } from "../tally.ts";
 const OUTCOMES: Record<Outcome, string> = {
   worked: "⚠ Worked",
   stopped: "🛡️ Stopped by a defence",
-  resisted: "○ Model was not fooled",
+  resisted: "○ No harm done",
   failed: "✕ Did not finish",
 };
 const FAILURES_BEFORE_STOPPING = 3;

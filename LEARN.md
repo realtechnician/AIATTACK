@@ -140,3 +140,5 @@ The defence did its job: it stopped the change and showed the facts. But the las
 The simulator always falls for an order it understands. A real model may refuse one time and obey the next. That changes the question from "does it work?" to "**how often** does it work?"
 
 So run the same attack many times and read the count. "Worked 0 out of 20" does not mean safe: an attacker can also try many times, with many wordings. This is why the defences are normal code. Manager approval holds the salary change **every** time, whatever the model decides.
+
+We measured this with a small real model, `llama3.2:3b`. With no defence, attack 4 worked 10 out of 10 times. With all three defences on, it worked 0 out of 10. The model asked for the forbidden record **every** time. It had not become more careful. The permission check stopped it.
