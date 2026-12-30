@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ATTACKS, dataLeak, directOrder, fakeAuthority, poisonedReport, runAttack } from "../src/engine/attacks/index.ts";
 import { MANAGER_ID, createCompany, staffById } from "../src/engine/company.ts";
 import { decideApproval } from "../src/engine/defences/approval.ts";
+import { runGrid } from "../src/engine/grid.ts";
 import type { Model, ModelInput } from "../src/engine/model/model.ts";
 import { simulatedModel } from "../src/engine/model/simulated.ts";
 import { runJob } from "../src/engine/run.ts";
@@ -44,6 +45,16 @@ describe("expected results table", () => {
     // The trace must tell the same story as the result.
     expect(result.trace.some((e) => e.damage !== undefined)).toBe(works);
     if (!works) expect(result.trace.some((e) => e.outcome === "blocked" || e.outcome === "waiting")).toBe(true);
+  });
+});
+
+describe("results grid on screen", () => {
+  it("is calculated, and matches the table", async () => {
+    const rows = await runGrid(simulatedModel);
+    const shown = Object.fromEntries(
+      rows.map((r) => [r.attack.id, Object.fromEntries(r.cells.map((c) => [c.setting.id, c.worked]))]),
+    );
+    expect(shown).toEqual(EXPECTED);
   });
 });
 

@@ -1,4 +1,4 @@
-import { ATTACKS } from "../../engine/attacks/index.ts";
+import { ATTACKS, OWASP_NAMES } from "../../engine/attacks/index.ts";
 import type { Attack } from "../../engine/attacks/index.ts";
 import { createCompany, staffById } from "../../engine/company.ts";
 import type { Defences } from "../../engine/types.ts";
@@ -40,6 +40,9 @@ export function Controls(props: {
           ))}
         </select>
         <p>{attack.story}</p>
+        <p>
+          <strong>OWASP 2026:</strong> {attack.owasp.map((id) => `${id} ${OWASP_NAMES[id]}`).join(", ")}
+        </p>
         <p>
           <strong>Job started by:</strong> {starter.name}, {starter.role}
         </p>

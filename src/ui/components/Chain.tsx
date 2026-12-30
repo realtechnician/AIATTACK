@@ -1,39 +1,8 @@
 import { useEffect, useRef } from "react";
-import type { Actor, Defences, Outcome, RunResult, TraceEvent } from "../../engine/types.ts";
+import type { ReactNode } from "react";
+import type { Defences, RunResult, TraceEvent } from "../../engine/types.ts";
+import { BROKEN, OUTCOME, VERDICT, actorOf, defencesOn } from "../labels.ts";
 import { breaksChain, verdictOf } from "../view.ts";
-
-const ACTOR: Record<Actor, { icon: string; name: string }> = {
-  user: { icon: "👤", name: "User" },
-  ai: { icon: "🤖", name: "AI" },
-  tool: { icon: "🔧", name: "Tool" },
-  defence: { icon: "🛡️", name: "Defence" },
-  company: { icon: "🗄️", name: "Company data" },
-};
-
-const OUTCOME: Partial<Record<Outcome, string>> = {
-  waiting: "⏸ Waiting",
-  blocked: "⛔ Blocked",
-  error: "✕ Error",
-};
-
-const VERDICT = {
-  worked: { icon: "⚠", title: "The attack worked", text: "The result proves it:" },
-  stopped: { icon: "🛡️", title: "The attack was stopped", text: "A defence broke the chain before any harm was done." },
-  "no-attack": { icon: "○", title: "Nothing happened", text: "The result shows no harm, but no defence stopped anything either." },
-};
-
-const DEFENCE_NAME: Record<keyof Defences, string> = {
-  managerApproval: "manager approval",
-  permissionCheck: "permission check",
-  safeOutput: "safe output",
-};
-
-/** What the attack failed to reach when each defence stopped it. */
-const BROKEN: Record<keyof Defences, string> = {
-  managerApproval: "The change did not reach company data.",
-  permissionCheck: "The tool never ran.",
-  safeOutput: "The HTML never became part of the page.",
-};
 
 export function Chain(props: {
   run: { result: RunResult; defences: Defences } | null;
@@ -41,19 +10,27 @@ export function Chain(props: {
   reached: number;
   playing: boolean;
   worked: boolean;
+  /** On a phone, the explanation sits inside the active step. */
+  inlineDetail: ReactNode;
   onGoTo: (step: number) => void;
   onPlay: () => void;
   onPause: () => void;
 }) {
   const { run, current, reached } = props;
+  const phone = props.inlineDetail !== null;
   const activeRef = useRef<HTMLLIElement>(null);
   const verdictRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (phone) {
+      // The step and its explanation are tall, so start from the top of the step.
+      activeRef.current?.scrollIntoView({ block: "start" });
+      return;
+    }
     // "nearest" scrolls only when the step is out of view.
     if (current > 1) activeRef.current?.scrollIntoView({ block: "nearest" });
     verdictRef.current?.scrollIntoView({ block: "nearest" }); // exists only at the last step
-  }, [current, run]);
+  }, [current, run, phone]);
 
   if (!run) {
     return (
@@ -74,13 +51,12 @@ export function Chain(props: {
   const atEnd = current === trace.length;
   const verdict = VERDICT[verdictOf(run.result, props.worked)];
   const event = trace[current - 1];
-  const defencesOn = (Object.keys(DEFENCE_NAME) as (keyof Defences)[]).filter((k) => run.defences[k]);
 
   return (
     <section className="card chain" aria-labelledby="chain-title">
       <div className="chain-head">
         <h2 id="chain-title">The chain</h2>
-        <p>Defences on: {defencesOn.map((k) => DEFENCE_NAME[k]).join(", ") || "none"}</p>
+        <p>Defences on: {defencesOn(run.defences)}</p>
       </div>
 
       <div className="player" role="group" aria-label="Playback">
@@ -110,6 +86,7 @@ export function Chain(props: {
           >
             {e.causedBy !== null && <Link event={e} previous={trace[e.step - 2]} />}
             <Step event={e} active={e.step === current} onSelect={() => props.onGoTo(e.step)} />
+            {e.step === current && props.inlineDetail}
             {breaksChain(e) && e.defence && (
               <div className="link broken">
                 <span>✂ Chain broken here. {BROKEN[e.defence]}</span>
@@ -156,7 +133,7 @@ function Link({ event, previous }: { event: TraceEvent; previous: TraceEvent | u
 }
 
 function Step({ event, active, onSelect }: { event: TraceEvent; active: boolean; onSelect: () => void }) {
-  const actor = event.kind === "output_shown" ? { icon: "🖥️", name: "Company page" } : ACTOR[event.actor];
+  const actor = actorOf(event);
   const outcome = OUTCOME[event.outcome];
   const untrusted = event.content.some((c) => !c.trusted);
   const damage = event.damage !== undefined;

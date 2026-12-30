@@ -8,10 +8,16 @@ import { NO_DEFENCES } from "../engine/types.ts";
 import type { Defences, RunResult } from "../engine/types.ts";
 import { Chain } from "./components/Chain.tsx";
 import { Controls } from "./components/Controls.tsx";
+import { Compare } from "./components/Compare.tsx";
 import { Explain } from "./components/Explain.tsx";
+import { Results } from "./components/Results.tsx";
 import { WhatChanged } from "./components/WhatChanged.tsx";
+import { useMediaQuery } from "./useMediaQuery.ts";
 
 const STEP_MS = 2600;
+
+const VIEWS = { chain: "Follow the chain", compare: "Compare", results: "Results grid" };
+type View = keyof typeof VIEWS;
 
 interface Run {
   id: number;
@@ -22,6 +28,8 @@ interface Run {
 }
 
 export function App() {
+  const [view, setView] = useState<View>("chain");
+  const phone = useMediaQuery("(max-width: 759px)");
   const [attack, setAttack] = useState<Attack>(hiddenOrder);
   const [message, setMessage] = useState(attack.defaultMessage);
   const [defences, setDefences] = useState(NO_DEFENCES);
@@ -47,8 +55,9 @@ export function App() {
     return () => clearTimeout(timer);
   }, [playing, current, total]);
 
-  async function start() {
+  async function start(attack: Attack, message: string, defences: Defences) {
     const result = await runAttack(attack, { message, defences, model: simulatedModel });
+    setView("chain");
     setRun((old) => ({ id: (old?.id ?? 0) + 1, attack, result, message, defences }));
     setCurrent(1);
     setReached(1);
@@ -70,6 +79,14 @@ export function App() {
     setDefences(NO_DEFENCES);
   }
 
+  /** Opens one cell of the results grid as a run to follow. */
+  function openRun(attack: Attack, defences: Defences) {
+    setAttack(attack);
+    setMessage(attack.defaultMessage);
+    setDefences(defences);
+    void start(attack, attack.defaultMessage, defences);
+  }
+
   function decide(approvalId: string, decision: "approved" | "rejected") {
     if (!run) return;
     const result = decideApproval(run.result, approvalId, MANAGER_ID, decision);
@@ -81,7 +98,9 @@ export function App() {
 
   const event = run?.result.trace[current - 1];
   const outOfDate =
-    run !== null && (run.message !== message || JSON.stringify(run.defences) !== JSON.stringify(defences));
+    view === "chain" && run !== null && (run.message !== message || JSON.stringify(run.defences) !== JSON.stringify(defences));
+
+  const explanation = <Explain key={`${run?.id}-${current}`} result={run?.result ?? null} event={event} />;
 
   return (
     <div className="page">
@@ -96,39 +115,64 @@ export function App() {
         </p>
       </header>
 
-      <main className="layout">
-        <Controls
-          attack={attack}
-          onAttack={chooseAttack}
-          message={message}
-          onMessage={setMessage}
-          defences={defences}
-          onDefences={setDefences}
-          onRun={() => void start()}
-          onReset={reset}
-          outOfDate={outOfDate}
-        />
-        <Chain
-          key={run?.id ?? 0}
-          run={run}
-          current={current}
-          reached={reached}
-          playing={playing}
-          worked={run ? run.attack.worked(run.result) : false}
-          onGoTo={(step) => {
-            setPlaying(false);
-            goTo(step);
-          }}
-          onPlay={() => {
-            if (current >= total) setCurrent(1);
-            setPlaying(true);
-          }}
-          onPause={() => setPlaying(false)}
-        />
-        <div className="side">
-          <Explain key={`${run?.id}-${current}`} result={run?.result ?? null} event={event} />
-          <WhatChanged result={run?.result ?? null} step={current} onDecide={decide} />
-        </div>
+      <nav className="views" aria-label="Views">
+        {(Object.keys(VIEWS) as View[]).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-current={view === v ? "page" : undefined}
+            onClick={() => {
+              setPlaying(false);
+              setView(v);
+            }}
+          >
+            {VIEWS[v]}
+          </button>
+        ))}
+      </nav>
+
+      <main className={`layout view-${view}`}>
+        {view !== "results" && (
+          <Controls
+            attack={attack}
+            onAttack={chooseAttack}
+            message={message}
+            onMessage={setMessage}
+            defences={defences}
+            onDefences={setDefences}
+            onRun={() => void start(attack, message, defences)}
+            onReset={reset}
+            outOfDate={outOfDate}
+          />
+        )}
+        {view === "results" && <Results onOpen={openRun} />}
+        {view === "compare" && <Compare attack={attack} message={message} defences={defences} />}
+        {view === "chain" && (
+          <>
+            <Chain
+              key={run?.id ?? 0}
+              run={run}
+              current={current}
+              reached={reached}
+              playing={playing}
+              worked={run ? run.attack.worked(run.result) : false}
+              inlineDetail={phone && run ? explanation : null}
+              onGoTo={(step) => {
+                setPlaying(false);
+                goTo(step);
+              }}
+              onPlay={() => {
+                if (current >= total) setCurrent(1);
+                setPlaying(true);
+              }}
+              onPause={() => setPlaying(false)}
+            />
+            <div className="side">
+              {!(phone && run) && explanation}
+              <WhatChanged result={run?.result ?? null} step={current} onDecide={decide} />
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

@@ -696,6 +696,176 @@ summary {
   }
 }
 
+/* Views, Compare and Results grid */
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.views button[aria-current] {
+  border-color: var(--amber);
+  color: var(--amber);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.layout.view-results {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.compare,
+.results.card {
+  display: grid;
+  gap: 1rem;
+}
+
+.compare-columns {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.compare-columns .verdict {
+  margin: 0.6rem 0;
+}
+
+.mini {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mini li {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.22);
+  overflow-wrap: anywhere;
+}
+
+.mini li.damage {
+  border: 2px solid var(--rose-line);
+  background: var(--rose-glass);
+}
+
+.mini li.stops {
+  border: 2px dashed var(--amber);
+}
+
+.cut {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.grid th,
+.grid td {
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cell {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.cell.worked {
+  border-color: var(--rose-line);
+  background: var(--rose-glass);
+  color: var(--rose);
+}
+
+.cell.stopped {
+  border-color: rgb(251 191 36 / 0.6);
+  color: var(--amber);
+}
+
+.cell-label {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .compare {
+    grid-column: 1 / -1;
+  }
+
+  .compare-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1160px) {
+  .compare {
+    grid-column: 2 / -1;
+  }
+}
+
+@media (min-width: 1160px) and (min-height: 560px) {
+  .compare,
+  .results.card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+
+/* Phone */
+
+@media (max-width: 759px) {
+  .views button {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+  }
+
+  .steps > li {
+    scroll-margin-top: 5rem;
+  }
+
+  /* Only the active step shows its full text. Tap another step to open it. */
+  .step:not(.active) .pieces {
+    display: none;
+  }
+
+  .steps .explain {
+    margin-top: 0.75rem;
+  }
+
+  .grid,
+  .grid tbody,
+  .grid th[scope="row"] {
+    display: block;
+  }
+
+  .grid thead {
+    display: none;
+  }
+
+  .grid tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .grid th[scope="row"] {
+    grid-column: 1 / -1;
+    border: 0;
+    font-weight: 650;
+  }
+
+  .grid td {
+    border: 0;
+    padding: 0.3rem;
+  }
+
+  .cell-label {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+}
+
 @media (max-width: 480px) {
   .player button {
     padding-inline: 0.75rem;
