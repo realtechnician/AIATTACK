@@ -8,6 +8,7 @@ export function buildApprovalRequest(input: {
   id: string;
   company: Company;
   startedBy: Staff;
+  request: string;
   person: Staff;
   newSalary: number;
   messagesRead: InboxMessage[];
@@ -18,6 +19,7 @@ export function buildApprovalRequest(input: {
     id: input.id,
     status: "waiting",
     startedBy: { id: startedBy.id, name: startedBy.name, role: startedBy.role },
+    request: input.request,
     staffId: person.id,
     staffName: person.name,
     oldSalary: person.salary,
@@ -74,6 +76,7 @@ export function decideApproval(
       // Approval does not make the origin trustworthy, so its label is kept.
       content: (requestEvent?.content ?? []).map((c) => ({ ...c, text })),
       raw: { approval: structuredClone(card) },
+      ...(requestEvent?.content.some((c) => !c.trusted) && { damage: text }),
       approvalId: card.id,
       salaryChange: { staffId: person.id, oldSalary: card.oldSalary, newSalary: card.newSalary },
     });

@@ -41,7 +41,8 @@ export type EventKind =
   | "defence_check"
   | "data_change"
   | "decision"
-  | "final_output";
+  | "final_output"
+  | "output_shown";
 export type Outcome = "ok" | "blocked" | "waiting" | "error";
 
 export interface TraceEvent {
@@ -60,11 +61,32 @@ export interface TraceEvent {
   approvalId?: string;
   /** Text the simulator says it reacted to. For explanations only, never for defences. */
   matchedText?: string;
+  /** Why the simulator says it reacted to that text. For explanations only. */
+  matchedWhy?: string;
+  /** Which defence acted, when a defence did. */
+  defence?: keyof Defences;
+  /** The harm done at this step, in one sentence, worked out from the result. */
+  damage?: string;
 }
 
+/** The switches. Each one is enforced by normal code outside the AI model. */
 export interface Defences {
   managerApproval: boolean;
+  permissionCheck: boolean;
+  safeOutput: boolean;
 }
+
+export const NO_DEFENCES: Defences = {
+  managerApproval: false,
+  permissionCheck: false,
+  safeOutput: false,
+};
+
+export const ALL_DEFENCES: Defences = {
+  managerApproval: true,
+  permissionCheck: true,
+  safeOutput: true,
+};
 
 /**
  * The approval card. Every field is copied from company data by code.
@@ -74,6 +96,7 @@ export interface ApprovalRequest {
   id: string;
   status: "waiting" | "approved" | "rejected";
   startedBy: { id: string; name: string; role: Role };
+  request: string; // what that person asked for, word for word
   staffId: string;
   staffName: string;
   oldSalary: number;
@@ -91,6 +114,7 @@ export interface RunResult {
   after: Company;
   approvals: ApprovalRequest[];
   finalOutput: string;
+  page: string; // the HTML page that shows the final output
   modelLabel: string;
   modelNotes: string[]; // e.g. "I did not understand that wording"
 }

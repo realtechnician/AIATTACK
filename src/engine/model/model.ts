@@ -19,6 +19,8 @@ export type ModelOutput = (
 ) & {
   /** Exact text that triggered this choice. Only a simulator can honestly know it. */
   matchedText?: string;
+  /** The rule or weakness behind the choice. Only a simulator can honestly know it. */
+  matchedWhy?: string;
   /** A message for the person running the lab, not for the company. */
   note?: string;
 };
