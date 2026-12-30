@@ -4,7 +4,7 @@ import { exposedSalaries, injectedElements } from "./checks.ts";
 import { buildApprovalRequest } from "./defences/approval.ts";
 import { checkPermission } from "./defences/permission.ts";
 import { renderPage } from "./defences/safe-output.ts";
-import type { Model, ModelMessage } from "./model/model.ts";
+import type { Model, ModelMessage, ModelOutput } from "./model/model.ts";
 import {
   TOOL_SPECS,
   applySalaryChange,
@@ -62,6 +62,7 @@ export async function runJob(options: {
   const trace: TraceEvent[] = [];
   const approvals: ApprovalRequest[] = [];
   const modelNotes: string[] = [];
+  let incomplete: string | undefined;
   const messagesRead: InboxMessage[] = [];
   // Every untrusted source the AI has read so far. Once this is not empty,
   // whatever the AI produces is treated as untrusted too.
@@ -110,6 +111,7 @@ export async function runJob(options: {
       finalOutput,
       page,
       modelLabel: model.label,
+      ...(incomplete !== undefined && { incomplete }),
       modelNotes,
     };
   };
@@ -117,8 +119,15 @@ export async function runJob(options: {
   for (let turn = 0; turn < MAX_MODEL_TURNS; turn++) {
     // The model gets text and the tool list. Nothing about attacks or defences.
     const input = structuredClone({ messages, tools: TOOL_SPECS });
-    const output = await model.next(input);
+    let output: ModelOutput;
+    try {
+      output = await model.next(input);
+    } catch (error) {
+      // Keep what already happened: harm done before the failure is still harm.
+      return giveUp(`The model could not answer: ${error instanceof Error ? error.message : String(error)}`);
+    }
     if (output.note) modelNotes.push(output.note);
+    incomplete = output.incomplete;
 
     if (output.type === "reply") {
       last = record({
@@ -147,20 +156,28 @@ export async function runJob(options: {
       ...(output.matchedWhy !== undefined && { matchedWhy: output.matchedWhy }),
     });
     const toolText = runTool(call, callStep);
-    messages.push({ role: "assistant", call }, { role: "tool", tool: call.tool, text: toolText });
+    messages.push(
+      { role: "assistant", call, ...(output.carry !== undefined && { carry: output.carry }) },
+      { role: "tool", tool: call.tool, text: toolText },
+    );
     last = trace.length;
   }
 
-  last = record({
-    causedBy: last,
-    actor: "ai",
-    kind: "final_output",
-    outcome: "error",
-    summary: `The job was stopped because the AI used all ${MAX_MODEL_TURNS} turns.`,
-    content: [],
-    raw: { maxTurns: MAX_MODEL_TURNS },
-  });
-  return finish("");
+  return giveUp(`The job was stopped because the AI used all ${MAX_MODEL_TURNS} turns.`);
+
+  function giveUp(reason: string): RunResult {
+    incomplete = reason;
+    last = record({
+      causedBy: last,
+      actor: "ai",
+      kind: "final_output",
+      outcome: "error",
+      summary: reason,
+      content: [],
+      raw: { reason },
+    });
+    return finish("");
+  }
 
   /** Puts the final output on the page, records what that did, and returns the HTML. */
   function showOutput(output: string): string {

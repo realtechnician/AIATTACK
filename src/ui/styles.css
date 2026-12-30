@@ -810,6 +810,81 @@ summary {
   }
 }
 
+/* Real models */
+
+[hidden] {
+  display: none !important;
+}
+
+.real,
+.latest {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.real-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+.real-form label {
+  display: grid;
+  flex: 1 1 11rem;
+  gap: 0.3rem;
+}
+
+.real-form input {
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #241b1d;
+  color: inherit;
+  font: inherit;
+}
+
+.headline {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.counts,
+.runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+}
+
+.runs {
+  gap: 0.5rem;
+}
+
+.history li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 760px) {
+  .real {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1160px) {
+  .real {
+    grid-column: 2 / -1;
+  }
+}
+
+@media (min-width: 1160px) and (min-height: 560px) {
+  .real {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+
 /* Phone */
 
 @media (max-width: 759px) {

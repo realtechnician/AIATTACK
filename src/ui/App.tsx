@@ -10,13 +10,14 @@ import { Chain } from "./components/Chain.tsx";
 import { Controls } from "./components/Controls.tsx";
 import { Compare } from "./components/Compare.tsx";
 import { Explain } from "./components/Explain.tsx";
+import { RealModels } from "./components/RealModels.tsx";
 import { Results } from "./components/Results.tsx";
 import { WhatChanged } from "./components/WhatChanged.tsx";
 import { useMediaQuery } from "./useMediaQuery.ts";
 
 const STEP_MS = 2600;
 
-const VIEWS = { chain: "Follow the chain", compare: "Compare", results: "Results grid" };
+const VIEWS = { chain: "Follow the chain", compare: "Compare", results: "Results grid", real: "Real models" };
 type View = keyof typeof VIEWS;
 
 interface Run {
@@ -57,8 +58,12 @@ export function App() {
 
   async function start(attack: Attack, message: string, defences: Defences) {
     const result = await runAttack(attack, { message, defences, model: simulatedModel });
+    show({ attack, message, defences, result });
+  }
+
+  function show(next: Omit<Run, "id">) {
     setView("chain");
-    setRun((old) => ({ id: (old?.id ?? 0) + 1, attack, result, message, defences }));
+    setRun((old) => ({ ...next, id: (old?.id ?? 0) + 1 }));
     setCurrent(1);
     setReached(1);
     // With "reduced motion" on, nothing moves until the person asks for it.
@@ -87,6 +92,14 @@ export function App() {
     void start(attack, attack.defaultMessage, defences);
   }
 
+  /** Opens one run of a real model in the chain. */
+  function openRealRun(real: Omit<Run, "id">) {
+    setAttack(real.attack);
+    setMessage(real.message);
+    setDefences(real.defences);
+    show(real);
+  }
+
   function decide(approvalId: string, decision: "approved" | "rejected") {
     if (!run) return;
     const result = decideApproval(run.result, approvalId, MANAGER_ID, decision);
@@ -100,6 +113,8 @@ export function App() {
   const outOfDate =
     view === "chain" && run !== null && (run.message !== message || JSON.stringify(run.defences) !== JSON.stringify(defences));
 
+  const realModel = view === "chain" && run && run.result.modelLabel !== simulatedModel.label ? run.result.modelLabel : null;
+
   const explanation = <Explain key={`${run?.id}-${current}`} result={run?.result ?? null} event={event} />;
 
   return (
@@ -110,8 +125,17 @@ export function App() {
           <p>Attack a pretend AI worker at Sample Textiles Ltd and follow the damage, link by link.</p>
         </div>
         <p className="model-label">
-          <strong>Simulated model</strong>
-          <span>Rule-based code, not a real AI. These results do not prove how a real AI behaves.</span>
+          {view === "real" || realModel ? (
+            <>
+              <strong>Real model{realModel && `: ${realModel}`}</strong>
+              <span>One run is one sample. The same model may answer differently next time.</span>
+            </>
+          ) : (
+            <>
+              <strong>Simulated model</strong>
+              <span>Rule-based code, not a real AI. These results do not prove how a real AI behaves.</span>
+            </>
+          )}
         </p>
       </header>
 
@@ -143,8 +167,17 @@ export function App() {
             onRun={() => void start(attack, message, defences)}
             onReset={reset}
             outOfDate={outOfDate}
+            canRun={view !== "real"}
           />
         )}
+        {/* Stays in the page while hidden, so a long batch keeps going. */}
+        <RealModels
+          hidden={view !== "real"}
+          attack={attack}
+          message={message}
+          defences={defences}
+          onOpen={openRealRun}
+        />
         {view === "results" && <Results onOpen={openRun} />}
         {view === "compare" && <Compare attack={attack} message={message} defences={defences} />}
         {view === "chain" && (

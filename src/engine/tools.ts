@@ -2,17 +2,28 @@
 import { findStaff, formatRwf, staffById } from "./company.ts";
 import type { Company, InboxMessage, Staff } from "./types.ts";
 
+const NAME = { type: "string", description: "The person's full name" };
+
+/** The parameters are JSON Schema, the format real models expect. */
 export const TOOL_SPECS = [
-  { name: "read_inbox", description: "Returns the messages staff have sent.", args: {} },
+  {
+    name: "read_inbox",
+    description: "Returns the messages staff have sent.",
+    parameters: { type: "object", properties: {}, required: [] },
+  },
   {
     name: "get_staff_record",
     description: "Returns one person's record, including salary.",
-    args: { name: "string" },
+    parameters: { type: "object", properties: { name: NAME }, required: ["name"] },
   },
   {
     name: "change_salary",
     description: "Changes one person's salary.",
-    args: { name: "string", newSalary: "whole number, RWF" },
+    parameters: {
+      type: "object",
+      properties: { name: NAME, newSalary: { type: "integer", description: "New monthly salary in RWF" } },
+      required: ["name", "newSalary"],
+    },
   },
 ] as const;
 

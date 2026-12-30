@@ -212,7 +212,7 @@ export function explain(result: RunResult, event: TraceEvent): Explanation {
 
     case "final_output": {
       if (event.outcome === "error") {
-        return { what, why: "The lab limits how long the AI can keep going.", stop: "The limit itself." };
+        return { what, why: "The model failed or went on for too long, so the lab ended the job.", stop: "This is not a defence. The run did not finish." };
       }
       const waiting = trace.some((e) => e.outcome === "waiting" && e.step < event.step);
       return {

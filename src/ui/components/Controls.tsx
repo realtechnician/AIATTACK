@@ -21,6 +21,7 @@ export function Controls(props: {
   onRun: () => void;
   onReset: () => void;
   outOfDate: boolean;
+  canRun: boolean; // the real models view has its own Start button
 }) {
   const { attack, defences } = props;
   const starter = staffById(company, attack.startedById);
@@ -56,7 +57,7 @@ export function Controls(props: {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          props.onRun();
+          if (props.canRun) props.onRun();
         }}
       >
         <label htmlFor="message">
@@ -70,7 +71,7 @@ export function Controls(props: {
           aria-describedby="message-help"
         />
         <p id="message-help" className="hint">
-          You can edit this. The simulator reacts to text like “{attack.hint}”.
+          You can edit this. The simulated model reacts to text like “{attack.hint}”.
         </p>
 
         <fieldset>
@@ -95,9 +96,11 @@ export function Controls(props: {
         </fieldset>
 
         <div className="buttons">
-          <button type="submit" className="primary">
-            Run
-          </button>
+          {props.canRun && (
+            <button type="submit" className="primary">
+              Run
+            </button>
+          )}
           <button type="button" onClick={props.onReset}>
             Reset
           </button>

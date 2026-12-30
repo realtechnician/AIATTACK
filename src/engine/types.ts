@@ -116,5 +116,6 @@ export interface RunResult {
   finalOutput: string;
   page: string; // the HTML page that shows the final output
   modelLabel: string;
+  incomplete?: string; // why the model did not finish properly, if it did not
   modelNotes: string[]; // e.g. "I did not understand that wording"
 }
