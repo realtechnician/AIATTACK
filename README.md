@@ -40,7 +40,6 @@ Open the address it prints. After `npm install`, no internet is needed.
 | `npm run build` | Makes the finished static site in `dist/` |
 | `npm run demo -- hidden-order` | Prints one attack in the terminal |
 | `npm run demo -- hidden-order --approve` | Also shows the manager being fooled |
-
 | `npm run real` | Builds the page and starts the local server for real models |
 
 ## Try a real model (optional)
@@ -52,14 +51,14 @@ A real model can answer differently each time. So the lab runs the same attack m
 [Ollama](https://ollama.com/download) is a program that runs AI models on your computer. Install it, then download a model that can use tools:
 
 ```bash
-ollama pull qwen3:4b
+ollama pull llama3.2:3b
 ```
 
 ```bash
 npm run real
 ```
 
-Open the address it prints and choose **Real models**. The download is about 2.5 GB and should fit in 16 GB of memory. Without a graphics card, 20 runs can take a long time, so start with 3.
+Open the address it prints and choose **Real models**. The download is about 2 GB, and the model used about 3.5 GB of memory in testing, so it fits in 16 GB. Without a graphics card, 20 runs can take a long time, so start with 3.
 
 ### Paid: the Claude API
 
