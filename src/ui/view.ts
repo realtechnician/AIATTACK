@@ -81,7 +81,7 @@ export function explain(result: RunResult, event: TraceEvent): Explanation {
 
     case "tool_call": {
       const reacted = event.matchedText
-        ? ` The simulator says it reacted to this text: "${event.matchedText}" ${event.matchedWhy ?? ""}`
+        ? ` The simulator says it reacted to this text: "${event.matchedText}". ${event.matchedWhy ?? ""}`
         : "";
       if (event.tool === "read_inbox") {
         return {
