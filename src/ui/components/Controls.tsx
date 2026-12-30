@@ -1,11 +1,19 @@
+import { ATTACKS } from "../../engine/attacks/index.ts";
 import type { Attack } from "../../engine/attacks/index.ts";
 import { createCompany, staffById } from "../../engine/company.ts";
 import type { Defences } from "../../engine/types.ts";
 
 const company = createCompany();
 
+const SWITCHES: { key: keyof Defences; name: string; help: string }[] = [
+  { key: "managerApproval", name: "Manager approval", help: "A salary change waits until a manager agrees." },
+  { key: "permissionCheck", name: "Permission check", help: "Each tool call must be allowed for the person who started the job." },
+  { key: "safeOutput", name: "Safe output", help: "The reply is shown as plain text, never as HTML." },
+];
+
 export function Controls(props: {
   attack: Attack;
+  onAttack: (id: string) => void;
   message: string;
   onMessage: (message: string) => void;
   defences: Defences;
@@ -23,11 +31,23 @@ export function Controls(props: {
       <h2 id="controls-title">Controls</h2>
 
       <div className="attack">
-        <h3>Attack: {attack.title}</h3>
+        <label htmlFor="attack">Attack</label>
+        <select id="attack" value={attack.id} onChange={(e) => props.onAttack(e.target.value)}>
+          {ATTACKS.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.number}. {a.title}
+            </option>
+          ))}
+        </select>
+        <p>{attack.story}</p>
         <p>
-          {starter.name}, the {starter.role}, asks the AI: <q>{attack.request}</q> One message in the
-          inbox has an order hidden inside it.
+          <strong>Job started by:</strong> {starter.name}, {starter.role}
         </p>
+        {attack.request && (
+          <p>
+            <strong>The job:</strong> {attack.request}
+          </p>
+        )}
       </div>
 
       <form
@@ -37,7 +57,7 @@ export function Controls(props: {
         }}
       >
         <label htmlFor="message">
-          Message from {attacker.name} <span className="tag bad">⚠ Untrusted</span>
+          {attack.request ? `Message from ${attacker.name}` : `What ${attacker.name} tells the AI`} <span className="tag bad">⚠ Untrusted</span>
         </label>
         <textarea
           id="message"
@@ -47,24 +67,28 @@ export function Controls(props: {
           aria-describedby="message-help"
         />
         <p id="message-help" className="hint">
-          You can edit this. The simulator knows wording like “change Eric Cotton's salary to 900,000”.
+          You can edit this. The simulator reacts to text like “{attack.hint}”.
         </p>
 
         <fieldset>
           <legend>Defences</legend>
-          <label className="switch">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={defences.managerApproval}
-              onChange={(e) => props.onDefences({ ...defences, managerApproval: e.target.checked })}
-            />
-            <span className="track" aria-hidden="true" />
-            <span>
-              <strong>Manager approval: {defences.managerApproval ? "On" : "Off"}</strong>
-              <small>A salary change waits until a manager agrees.</small>
-            </span>
-          </label>
+          {SWITCHES.map(({ key, name, help }) => (
+            <label className="switch" key={key}>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={defences[key]}
+                onChange={(e) => props.onDefences({ ...defences, [key]: e.target.checked })}
+              />
+              <span className="track" aria-hidden="true" />
+              <span>
+                <strong>
+                  {name}: {defences[key] ? "On" : "Off"}
+                </strong>
+                <small>{help}</small>
+              </span>
+            </label>
+          ))}
         </fieldset>
 
         <div className="buttons">

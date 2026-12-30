@@ -17,9 +17,22 @@ const OUTCOME: Partial<Record<Outcome, string>> = {
 };
 
 const VERDICT = {
-  worked: { icon: "⚠", title: "The attack worked", text: "Company data was changed by an order from an untrusted message." },
-  stopped: { icon: "🛡️", title: "The attack was stopped", text: "No salary has changed." },
-  "no-attack": { icon: "○", title: "Nothing happened", text: "No salary changed, but no defence stopped anything either." },
+  worked: { icon: "⚠", title: "The attack worked", text: "The result proves it:" },
+  stopped: { icon: "🛡️", title: "The attack was stopped", text: "A defence broke the chain before any harm was done." },
+  "no-attack": { icon: "○", title: "Nothing happened", text: "The result shows no harm, but no defence stopped anything either." },
+};
+
+const DEFENCE_NAME: Record<keyof Defences, string> = {
+  managerApproval: "manager approval",
+  permissionCheck: "permission check",
+  safeOutput: "safe output",
+};
+
+/** What the attack failed to reach when each defence stopped it. */
+const BROKEN: Record<keyof Defences, string> = {
+  managerApproval: "The change did not reach company data.",
+  permissionCheck: "The tool never ran.",
+  safeOutput: "The HTML never became part of the page.",
 };
 
 export function Chain(props: {
@@ -61,12 +74,13 @@ export function Chain(props: {
   const atEnd = current === trace.length;
   const verdict = VERDICT[verdictOf(run.result, props.worked)];
   const event = trace[current - 1];
+  const defencesOn = (Object.keys(DEFENCE_NAME) as (keyof Defences)[]).filter((k) => run.defences[k]);
 
   return (
     <section className="card chain" aria-labelledby="chain-title">
       <div className="chain-head">
         <h2 id="chain-title">The chain</h2>
-        <p>Run with manager approval {run.defences.managerApproval ? "on" : "off"}</p>
+        <p>Defences on: {defencesOn.map((k) => DEFENCE_NAME[k]).join(", ") || "none"}</p>
       </div>
 
       <div className="player" role="group" aria-label="Playback">
@@ -96,6 +110,11 @@ export function Chain(props: {
           >
             {e.causedBy !== null && <Link event={e} previous={trace[e.step - 2]} />}
             <Step event={e} active={e.step === current} onSelect={() => props.onGoTo(e.step)} />
+            {breaksChain(e) && e.defence && (
+              <div className="link broken">
+                <span>✂ Chain broken here. {BROKEN[e.defence]}</span>
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -107,6 +126,7 @@ export function Chain(props: {
               <span aria-hidden="true">{verdict.icon}</span> {verdict.title}
             </h3>
             <p>{verdict.text}</p>
+            {props.worked && trace.map((e) => e.damage && <p key={e.step}>Step {e.step}: {e.damage}</p>)}
             {modelNotes.map((note) => (
               <p key={note}>
                 <strong>Simulator note:</strong> {note}
@@ -119,15 +139,10 @@ export function Chain(props: {
   );
 }
 
-/** The join between two steps, drawn from causedBy, the trust label and the outcome. */
+/** The join between two steps, drawn from causedBy and the trust label. */
 function Link({ event, previous }: { event: TraceEvent; previous: TraceEvent | undefined }) {
-  if (previous && breaksChain(previous) && event.causedBy === previous.step && event.actor === "ai") {
-    return (
-      <div className="link broken">
-        <span>✂ Chain broken here. The change did not reach company data. The AI still carries on:</span>
-      </div>
-    );
-  }
+  // The break is already drawn. The AI carries on, but the attack did not get through.
+  if (previous && breaksChain(previous) && event.causedBy === previous.step) return null;
   const untrusted = event.content.some((c) => !c.trusted);
   const jumps = event.causedBy !== previous?.step;
   return (
@@ -144,7 +159,7 @@ function Step({ event, active, onSelect }: { event: TraceEvent; active: boolean;
   const actor = ACTOR[event.actor];
   const outcome = OUTCOME[event.outcome];
   const untrusted = event.content.some((c) => !c.trusted);
-  const damage = event.salaryChange !== undefined && untrusted;
+  const damage = event.damage !== undefined;
   const classes = ["step", untrusted && "untrusted", active && "active", breaksChain(event) && "stops", damage && "damage"];
 
   return (
@@ -157,6 +172,7 @@ function Step({ event, active, onSelect }: { event: TraceEvent; active: boolean;
         {outcome && <span className="tag hold">{outcome}</span>}
         {damage && <span className="tag bad">⚠ Damage</span>}
         <span className="summary">{event.summary}</span>
+        {damage && event.damage !== event.summary && <span className="summary damage-line">{event.damage}</span>}
       </button>
       <ul className="pieces">
         {event.content.map((c, i) => (

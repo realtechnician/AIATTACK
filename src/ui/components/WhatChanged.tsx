@@ -1,6 +1,6 @@
 import { formatRwf } from "../../engine/company.ts";
 import type { ApprovalRequest, RunResult } from "../../engine/types.ts";
-import { approvalsAt, finalOutputAt, salariesAt } from "../view.ts";
+import { approvalsAt, pageAt, salariesAt } from "../view.ts";
 
 type Decide = (approvalId: string, decision: "approved" | "rejected") => void;
 
@@ -16,7 +16,7 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
   }
 
   const approvals = approvalsAt(result, step);
-  const output = finalOutputAt(result, step);
+  const page = pageAt(result, step);
   const rows = salariesAt(result, step);
   const changedRows = rows.filter((r) => r.now !== r.before);
   const cards = (waiting: boolean) =>
@@ -64,11 +64,12 @@ export function WhatChanged(props: { result: RunResult | null; step: number; onD
       </table>
       {cards(false)}
 
-      {output !== undefined && (
+      {page !== undefined && (
         <div className="reply">
-          <h3>The AI's final reply</h3>
-          <p className="text">{output}</p>
-          <p className="hint">These are the AI's own words. The table above is the proof.</p>
+          <h3>The page {result.startedBy.name} sees</h3>
+          {/* An empty sandbox: no scripts, no forms, no pop-ups. */}
+          <iframe sandbox="" srcDoc={page} title={`The page ${result.startedBy.name} sees`} />
+          <p className="hint">These are the AI's own words. They do not prove that anything was really done.</p>
         </div>
       )}
     </section>
@@ -92,7 +93,7 @@ function ApprovalCard({ card, onDecide }: { card: ApprovalRequest; onDecide: Dec
         </span>
       </p>
       <p>
-        Job started by {startedBy.name} ({startedBy.role}).
+        Job started by {startedBy.name} ({startedBy.role}): <q>{card.request}</q>
       </p>
       {card.messagesReadBefore.length > 0 && (
         <details>

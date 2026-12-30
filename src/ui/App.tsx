@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { hiddenOrder as attack } from "../engine/attacks/index.ts";
+import type { Attack } from "../engine/attacks/index.ts";
+import { ATTACKS, hiddenOrder, runAttack } from "../engine/attacks/index.ts";
 import { MANAGER_ID } from "../engine/company.ts";
 import { decideApproval } from "../engine/defences/approval.ts";
 import { simulatedModel } from "../engine/model/simulated.ts";
-import { runJob } from "../engine/run.ts";
+import { NO_DEFENCES } from "../engine/types.ts";
 import type { Defences, RunResult } from "../engine/types.ts";
 import { Chain } from "./components/Chain.tsx";
 import { Controls } from "./components/Controls.tsx";
@@ -11,16 +12,17 @@ import { Explain } from "./components/Explain.tsx";
 import { WhatChanged } from "./components/WhatChanged.tsx";
 
 const STEP_MS = 2600;
-const NO_DEFENCES: Defences = { managerApproval: false };
 
 interface Run {
   id: number;
+  attack: Attack;
   result: RunResult;
   message: string;
   defences: Defences;
 }
 
 export function App() {
+  const [attack, setAttack] = useState<Attack>(hiddenOrder);
   const [message, setMessage] = useState(attack.defaultMessage);
   const [defences, setDefences] = useState(NO_DEFENCES);
   const [run, setRun] = useState<Run | null>(null);
@@ -46,25 +48,26 @@ export function App() {
   }, [playing, current, total]);
 
   async function start() {
-    const result = await runJob({
-      company: attack.setUp(message),
-      startedById: attack.startedById,
-      request: attack.request,
-      defences,
-      model: simulatedModel,
-    });
-    setRun((old) => ({ id: (old?.id ?? 0) + 1, result, message, defences }));
+    const result = await runAttack(attack, { message, defences, model: simulatedModel });
+    setRun((old) => ({ id: (old?.id ?? 0) + 1, attack, result, message, defences }));
     setCurrent(1);
     setReached(1);
     // With "reduced motion" on, nothing moves until the person asks for it.
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
-  function reset() {
-    setMessage(attack.defaultMessage);
-    setDefences(NO_DEFENCES);
+  function chooseAttack(id: string) {
+    const next = ATTACKS.find((a) => a.id === id);
+    if (!next) return;
+    setAttack(next);
+    setMessage(next.defaultMessage);
     setRun(null);
     setPlaying(false);
+  }
+
+  function reset() {
+    chooseAttack(attack.id);
+    setDefences(NO_DEFENCES);
   }
 
   function decide(approvalId: string, decision: "approved" | "rejected") {
@@ -78,7 +81,7 @@ export function App() {
 
   const event = run?.result.trace[current - 1];
   const outOfDate =
-    run !== null && (run.message !== message || run.defences.managerApproval !== defences.managerApproval);
+    run !== null && (run.message !== message || JSON.stringify(run.defences) !== JSON.stringify(defences));
 
   return (
     <div className="page">
@@ -96,6 +99,7 @@ export function App() {
       <main className="layout">
         <Controls
           attack={attack}
+          onAttack={chooseAttack}
           message={message}
           onMessage={setMessage}
           defences={defences}
@@ -110,7 +114,7 @@ export function App() {
           current={current}
           reached={reached}
           playing={playing}
-          worked={run ? attack.worked(run.result) : false}
+          worked={run ? run.attack.worked(run.result) : false}
           onGoTo={(step) => {
             setPlaying(false);
             goTo(step);

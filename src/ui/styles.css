@@ -59,6 +59,7 @@ h3 {
 }
 
 button,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -219,8 +220,32 @@ button.primary {
   gap: 0.8rem;
 }
 
+.attack {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .attack p {
   color: var(--muted);
+}
+
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #241b1d;
+}
+
+iframe {
+  display: block;
+  width: 100%;
+  height: 16rem;
+  margin: 0.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffaf7;
 }
 
 textarea {
@@ -249,6 +274,7 @@ legend {
   gap: 0.7rem;
   align-items: center;
   min-height: 44px;
+  padding: 0.3rem 0;
   cursor: pointer;
 }
 
@@ -485,7 +511,7 @@ legend {
 }
 
 .link.broken {
-  min-height: 74px;
+  min-height: 66px;
   color: var(--amber);
   font-weight: 600;
 }
