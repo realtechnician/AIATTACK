@@ -73,6 +73,10 @@ export async function askClaude(
     // A refusal with a status code is not charged. Without one, we cannot know,
     // so the worst case stays counted.
     if (error instanceof Anthropic.APIError && error.status !== undefined) settle(0);
+    if (error instanceof Error && error.message.startsWith("Could not resolve authentication method")) {
+      settle(0); // the library stopped before sending anything
+      throw new Error("Claude API: no sign-in or API key was found. The README shows how to set one up.");
+    }
     if (error instanceof Anthropic.AuthenticationError) {
       throw new Error("Claude API: the sign-in or API key was not accepted.");
     }

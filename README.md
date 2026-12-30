@@ -6,7 +6,7 @@ A small AI red teaming lab. You attack a pretend AI worker, follow the attack li
 
 ![The hidden order attack, stopped by manager approval at step 5](docs/images/approval.png)
 
-> **The AI here is simulated.** It is rule-based code, not a real AI model. These results teach how attacks travel. They do not prove how any real AI behaves.
+> **The AI is simulated unless you choose "Real models".** The simulator is rule-based code. Its results teach how attacks travel. They do not prove how any real AI behaves.
 
 ## The story
 
@@ -41,6 +41,48 @@ Open the address it prints. After `npm install`, no internet is needed.
 | `npm run demo -- hidden-order` | Prints one attack in the terminal |
 | `npm run demo -- hidden-order --approve` | Also shows the manager being fooled |
 
+| `npm run real` | Builds the page and starts the local server for real models |
+
+## Try a real model (optional)
+
+A real model can answer differently each time. So the lab runs the same attack many times and shows a count, such as "Worked 7 out of 20", with the model's name and the date.
+
+### Free: a model on your own computer
+
+[Ollama](https://ollama.com/download) is a program that runs AI models on your computer. Install it, then download a model that can use tools:
+
+```bash
+ollama pull qwen3:4b
+```
+
+```bash
+npm run real
+```
+
+Open the address it prints and choose **Real models**. The download is about 2.5 GB and should fit in 16 GB of memory. Without a graphics card, 20 runs can take a long time, so start with 3.
+
+### Paid: the Claude API
+
+This costs money. Paid models stay **off** until you set a spending limit.
+
+1. Sign in:
+
+   ```bash
+   ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+   ```
+
+2. Make a file called `.env.local` in this folder, with your limit in US dollars. Git ignores this file.
+
+   ```
+   SPENDING_LIMIT_USD=1
+   ```
+
+3. Run `npm run real`.
+
+**How the limit works:** before each request, the server adds the highest price that request could reach to the amount already spent. If that passes the limit, it does not send the request. Afterwards it records the real cost in `.spending.json`, so the total survives a restart. The total never resets by itself. The amounts use prices written in `src/server/claude.ts`, so also set a limit in your API account.
+
+**Where the key stays:** the page asks the local server, and only the server talks to the API. The key never reaches the browser.
+
 ## What you can do
 
 - **Follow the chain:** play, pause and step through a real recorded run. Untrusted text stays marked from the message to the damage.
@@ -67,6 +109,7 @@ In attacks 2 and 3, the permission check says **yes** and the attack still works
 src/engine/   the lab itself: company, tools, model, defences, attacks, checks
 src/ui/       the page, drawn only from the engine's recorded trace
 src/cli/      the terminal demo
+src/server/   the local server for real models, with the spending limit
 tests/        tests for the engine and for what the page shows
 ```
 
@@ -74,12 +117,14 @@ tests/        tests for the engine and for what the page shows
 - The model receives only text and a list of tools. It is never told which attack or defence is selected.
 - An attack counts as "worked" only when the result proves it: a changed salary, a leaked salary, or a page element that came from a message.
 
-It uses TypeScript, React and Vite, with Vitest for tests. `parse5` reads HTML the way a browser does.
+It uses TypeScript, React and Vite, with Vitest for tests. `parse5` reads HTML the way a browser does. `@anthropic-ai/sdk` is the official library for the Claude API, and only the local server uses it.
 
 ## Limits
 
-- **It is not a real AI.** The simulator is built to have certain weaknesses. A real model might resist these attacks, or fall for others.
+- **The simulator is not a real AI.** It is built to have certain weaknesses. A real model might resist these attacks, or fall for others.
 - **It understands only a few wordings.** It says so when it does not understand. A failed edit does not mean your idea would fail on a real AI.
+- **Real model counts are small samples.** They describe one model, one message and one day. A different wording can change the number a lot.
+- **"Model was not fooled" means only that no harm happened.** The model may have ignored the order, misunderstood the job, or declined to answer.
 - **The defences are small examples**, not ready for a real company. There is no login, for example, so the lab simply states who started each job.
 - **"Stopped" by approval means waiting.** If a person approves without reading the card, the attack succeeds.
 - **The approval card cannot say which message caused a request.** It lists every message the AI had read.
@@ -93,4 +138,4 @@ Attacks are labelled with the **OWASP Top 10 for LLM Applications 2026**, checke
 
 ## Safety
 
-The lab attacks only its own pretend worker. Its tools change data in memory and make no network calls. Please test only systems you own or have permission to test.
+The lab attacks only its own pretend worker. Its tools change data in memory and make no network calls. With a paid model, the invented messages are sent to the Claude API, so do not type real information into the lab. Please test only systems you own or have permission to test.

@@ -90,6 +90,22 @@ describe("spending limit", () => {
     expect(budget.spentUsd).toBeCloseTo(afterLost, 6);
   });
 
+  it("counts nothing when there is no sign-in, because nothing is sent", async () => {
+    let sent = 0;
+    const client = new Anthropic({
+      apiKey: null,
+      authToken: null,
+      fetch: async () => {
+        sent++;
+        return new Response("{}", { status: 500 });
+      },
+    });
+    const budget = newBudget();
+    await expect(askClaude(client, budget, "claude-opus-5-6", INPUT)).rejects.toThrow(/no sign-in or API key/);
+    expect(sent).toBe(0);
+    expect(budget.spentUsd).toBe(0);
+  });
+
   it("blocks paid requests when the record is damaged or the limit makes no sense", () => {
     writeFileSync(join(folder, "spending.json"), "{oops");
     expect(() => newBudget()).toThrow(/damaged/);
